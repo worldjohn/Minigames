@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎴 짝 맞추기</title>
+  <style>
+    :root {
+      --bg: #12082a;
+      --surface: #1e1040;
+      --accent: #8b5cf6;
+      --text: #eaeaea;
+      --muted: #8892a4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', sans-serif;
+      display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh; padding: 20px;
+      user-select: none;
+    }
+    .top-bar {
+      display: flex; align-items: center; justify-content: center;
+      gap: 16px; margin-bottom: 16px; position: relative;
+      width: 100%; max-width: 500px;
+    }
+    .home-btn {
+      position: absolute; left: 0;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 7px 14px; font-size: 0.82rem; font-weight: 600;
+      text-decoration: none; color: var(--text);
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 6px; white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .home-btn:hover { background: rgba(255,255,255,0.15); }
+    h1 { font-size: 1.4rem; font-weight: 800; color: var(--accent); }
+    .stats {
+      display: flex; gap: 28px; margin-bottom: 20px;
+      font-size: 0.9rem; color: var(--muted);
+    }
+    .stats b { color: var(--accent); font-size: 1.05rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 88px);
+      grid-template-rows: repeat(4, 88px);
+      gap: 10px;
+    }
+    .card { width: 88px; height: 88px; perspective: 600px; cursor: pointer; }
+    .card-inner {
+      width: 100%; height: 100%; position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.38s ease;
+    }
+    .card.flipped .card-inner,
+    .card.matched .card-inner { transform: rotateY(180deg); }
+    .face {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 10px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .back {
+      background: var(--surface);
+      border: 2px solid rgba(139,92,246,0.25);
+      font-size: 2rem; color: rgba(139,92,246,0.5);
+      transition: border-color 0.2s;
+    }
+    .card:hover .back { border-color: rgba(139,92,246,0.6); }
+    .front {
+      background: linear-gradient(135deg,#2a1a4e,#1a0e38);
+      border: 2px solid rgba(139,92,246,0.45);
+      font-size: 2.6rem;
+      transform: rotateY(180deg);
+      box-shadow: inset 0 0 20px rgba(139,92,246,0.12);
+    }
+    .card.matched .front {
+      background: linear-gradient(135deg,#142a1a,#0d1f14);
+      border-color: rgba(39,174,96,0.55);
+      box-shadow: 0 0 14px rgba(39,174,96,0.2);
+    }
+    .btn-new {
+      margin-top: 22px; padding: 10px 28px;
+      background: var(--accent); color: #fff;
+      border: none; border-radius: 7px;
+      font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; transition: opacity 0.15s;
+    }
+    .btn-new:hover { opacity: 0.85; }
+    .overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.65);
+      align-items: center; justify-content: center; z-index: 10;
+    }
+    .overlay.show { display: flex; }
+    .msg-box {
+      background: var(--surface); border-radius: 16px; padding: 40px 48px;
+      text-align: center;
+      border: 1px solid rgba(139,92,246,0.3);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .msg-box h2 { font-size: 2rem; margin-bottom: 10px; color: var(--accent); }
+    .msg-box p  { color: var(--muted); margin-bottom: 22px; font-size: 1rem; }
+    .msg-box button {
+      padding: 10px 30px; background: var(--accent); color: #fff;
+      border: none; border-radius: 7px;
+      font-size: 1rem; font-weight: 700; cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .msg-box button:hover { opacity: 0.85; }
+    @media (max-width: 420px) {
+      .grid { grid-template-columns: repeat(4,72px); grid-template-rows: repeat(4,72px); gap:8px; }
+      .card { width:72px; height:72px; }
+      .front { font-size:2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="index.html" class="home-btn">← 홈</a>
+  <h1>🎴 짝 맞추기</h1>
+</div>
+
+<div class="stats">
+  <div>시도: <b id="moves">0</b>회</div>
+  <div>맞춤: <b id="matched">0</b> / 8쌍</div>
+  <div>시간: <b id="timer">0</b>초</div>
+</div>
+
+<div class="grid" id="grid"></div>
+<button class="btn-new" onclick="newGame()">새 게임</button>
+
+<div class="overlay" id="overlay">
+  <div class="msg-box">
+    <h2>🎉 완성!</h2>
+    <p id="ov-msg"></p>
+    <button onclick="newGame()">다시 하기</button>
+  </div>
+</div>
+
+<script>
+  const EMOJIS = ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼'];
+  let flipped, matchedCount, moves, timerInt, seconds, locked;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length-1; i > 0; i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  function newGame() {
+    clearInterval(timerInt); timerInt = null;
+    seconds = 0; moves = 0; matchedCount = 0;
+    flipped = []; locked = false;
+    document.getElementById('overlay').classList.remove('show');
+    updateStats();
+
+    const pairs = shuffle([...EMOJIS, ...EMOJIS]);
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+
+    pairs.forEach((emoji, i) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.emoji = emoji;
+      card.innerHTML = `
+        <div class="card-inner">
+          <div class="face back">✦</div>
+          <div class="face front">${emoji}</div>
+        </div>`;
+      card.addEventListener('click', () => flip(card));
+      grid.appendChild(card);
+    });
+  }
+
+  function flip(card) {
+    if (locked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+    if (!timerInt && flipped.length === 0 && moves === 0) {
+      timerInt = setInterval(() => {
+        seconds++;
+        document.getElementById('timer').textContent = seconds;
+      }, 1000);
+    }
+
+    card.classList.add('flipped');
+    flipped.push(card);
+
+    if (flipped.length < 2) return;
+
+    moves++;
+    updateStats();
+    locked = true;
+
+    const [a, b] = flipped;
+    if (a.dataset.emoji === b.dataset.emoji) {
+      setTimeout(() => {
+        a.classList.replace('flipped','matched');
+        b.classList.replace('flipped','matched');
+        matchedCount++;
+        updateStats();
+        flipped = []; locked = false;
+        if (matchedCount === 8) {
+          clearInterval(timerInt);
+          setTimeout(() => {
+            document.getElementById('ov-msg').textContent = `${moves}회 시도 · ${seconds}초 소요`;
+            document.getElementById('overlay').classList.add('show');
+          }, 400);
+        }
+      }, 420);
+    } else {
+      setTimeout(() => {
+        a.classList.remove('flipped');
+        b.classList.remove('flipped');
+        flipped = []; locked = false;
+      }, 950);
+    }
+  }
+
+  function updateStats() {
+    document.getElementById('moves').textContent = moves;
+    document.getElementById('matched').textContent = matchedCount;
+  }
+
+  newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>지뢰 찾기</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #c0c0c0;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      padding: 20px;
+      user-select: none;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 14px;
+      position: relative;
+      width: 100%;
+    }
+
+    .home-btn {
+      position: absolute;
+      left: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      color: #222;
+      background: #d4d0c8;
+      border: 3px solid;
+      border-color: #fff #888 #888 #fff;
+      border-radius: 2px;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    .home-btn:hover { background: #b8b8b8; }
+    .home-btn:active { border-color: #888 #fff #fff #888; }
+
+    h1 {
+      font-size: 1.6rem;
+      color: #222;
+      letter-spacing: 2px;
+    }
+
+    .difficulty-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .difficulty-bar button {
+      padding: 5px 14px;
+      font-size: 0.85rem;
+      border: 2px solid #888;
+      background: #d4d0c8;
+      cursor: pointer;
+      border-radius: 3px;
+      transition: background 0.15s;
+    }
+
+    .difficulty-bar button:hover { background: #b0b0b0; }
+    .difficulty-bar button.active {
+      background: #a0a0a0;
+      border-color: #444;
+      font-weight: bold;
+    }
+
+    .panel {
+      background: #c0c0c0;
+      border: 4px solid;
+      border-color: #fff #888 #888 #fff;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 6px 10px;
+      background: #c0c0c0;
+      border: 3px solid;
+      border-color: #888 #fff #fff #888;
+      margin-bottom: 8px;
+      gap: 20px;
+    }
+
+    .lcd {
+      background: #000;
+      color: #f00;
+      font-family: 'Courier New', monospace;
+      font-size: 1.8rem;
+      font-weight: bold;
+      padding: 2px 6px;
+      min-width: 60px;
+      text-align: right;
+      letter-spacing: 2px;
+      border: 2px inset #888;
+    }
+
+    #reset-btn {
+      font-size: 1.4rem;
+      width: 42px;
+      height: 36px;
+      border: 3px solid;
+      border-color: #fff #888 #888 #fff;
+      background: #c0c0c0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: border-color 0.05s;
+    }
+
+    #reset-btn:active {
+      border-color: #888 #fff #fff #888;
+    }
+
+    #board {
+      display: grid;
+      border: 4px solid;
+      border-color: #888 #fff #fff #888;
+    }
+
+    .cell {
+      width: 30px;
+      height: 30px;
+      border: 3px solid;
+      border-color: #fff #888 #888 #fff;
+      background: #c0c0c0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .cell:active { border-color: #888 #fff #fff #888; }
+
+    .cell.revealed {
+      border: 1px solid #aaa;
+      background: #c0c0c0;
+      cursor: default;
+    }
+
+    .cell.flagged::after {
+      content: '🚩';
+      font-size: 0.85rem;
+    }
+
+    .cell.question::after {
+      content: '❓';
+      font-size: 0.8rem;
+    }
+
+    .cell.mine-exploded {
+      background: #f00 !important;
+    }
+
+    .cell.mine-wrong {
+      background: #c0c0c0;
+    }
+
+    .n1 { color: #0000ff; }
+    .n2 { color: #008000; }
+    .n3 { color: #ff0000; }
+    .n4 { color: #000080; }
+    .n5 { color: #800000; }
+    .n6 { color: #008080; }
+    .n7 { color: #000000; }
+    .n8 { color: #808080; }
+
+    .message-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.45);
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .message-overlay.show { display: flex; }
+
+    .message-box {
+      background: #c0c0c0;
+      border: 4px solid;
+      border-color: #fff #888 #888 #fff;
+      padding: 30px 40px;
+      text-align: center;
+    }
+
+    .message-box h2 {
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+    }
+
+    .message-box p {
+      margin-bottom: 18px;
+      font-size: 1rem;
+      color: #444;
+    }
+
+    .message-box button {
+      padding: 8px 22px;
+      font-size: 1rem;
+      border: 3px solid;
+      border-color: #fff #888 #888 #fff;
+      background: #c0c0c0;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .message-box button:active {
+      border-color: #888 #fff #fff #888;
+    }
+  </style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="index.html" class="home-btn">← 홈</a>
+  <h1>💣 지뢰 찾기</h1>
+</div>
+
+<div class="difficulty-bar">
+  <button onclick="setDifficulty('easy')" id="btn-easy">초급 (9×9)</button>
+  <button onclick="setDifficulty('medium')" id="btn-medium" class="active">중급 (16×16)</button>
+  <button onclick="setDifficulty('hard')" id="btn-hard">고급 (30×16)</button>
+</div>
+
+<div class="panel">
+  <div class="status-bar">
+    <div class="lcd" id="mine-count">000</div>
+    <button id="reset-btn" onclick="newGame()" title="새 게임">🙂</button>
+    <div class="lcd" id="timer">000</div>
+  </div>
+  <div id="board"></div>
+</div>
+
+<div class="message-overlay" id="overlay">
+  <div class="message-box">
+    <h2 id="msg-title"></h2>
+    <p id="msg-body"></p>
+    <button onclick="newGame(); closeOverlay();">다시 하기</button>
+  </div>
+</div>
+
+<script>
+  const DIFFICULTIES = {
+    easy:   { rows: 9,  cols: 9,  mines: 10 },
+    medium: { rows: 16, cols: 16, mines: 40 },
+    hard:   { rows: 16, cols: 30, mines: 99 },
+  };
+
+  let difficulty = 'medium';
+  let rows, cols, totalMines;
+  let board = [];       // 2D array of cell objects
+  let revealed = 0;
+  let flagCount = 0;
+  let gameOver = false;
+  let firstClick = true;
+  let timerInterval = null;
+  let seconds = 0;
+
+  function setDifficulty(d) {
+    difficulty = d;
+    document.querySelectorAll('.difficulty-bar button').forEach(b => b.classList.remove('active'));
+    document.getElementById('btn-' + d).classList.add('active');
+    newGame();
+  }
+
+  function newGame() {
+    const cfg = DIFFICULTIES[difficulty];
+    rows = cfg.rows;
+    cols = cfg.cols;
+    totalMines = cfg.mines;
+
+    board = [];
+    revealed = 0;
+    flagCount = 0;
+    gameOver = false;
+    firstClick = true;
+    seconds = 0;
+
+    clearInterval(timerInterval);
+    timerInterval = null;
+
+    updateLCD('mine-count', totalMines);
+    updateLCD('timer', 0);
+    document.getElementById('reset-btn').textContent = '🙂';
+
+    initBoard();
+    renderBoard();
+  }
+
+  function initBoard() {
+    board = [];
+    for (let r = 0; r < rows; r++) {
+      board[r] = [];
+      for (let c = 0; c < cols; c++) {
+        board[r][c] = { mine: false, revealed: false, flagged: false, question: false, adj: 0 };
+      }
+    }
+  }
+
+  function placeMines(safeR, safeC) {
+    let placed = 0;
+    while (placed < totalMines) {
+      const r = Math.floor(Math.random() * rows);
+      const c = Math.floor(Math.random() * cols);
+      if (board[r][c].mine) continue;
+      if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+      board[r][c].mine = true;
+      placed++;
+    }
+    // calculate adjacency numbers
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (!board[r][c].mine) {
+          board[r][c].adj = countAdjMines(r, c);
+        }
+      }
+    }
+  }
+
+  function countAdjMines(r, c) {
+    let count = 0;
+    forEachNeighbor(r, c, (nr, nc) => { if (board[nr][nc].mine) count++; });
+    return count;
+  }
+
+  function forEachNeighbor(r, c, fn) {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) fn(nr, nc);
+      }
+    }
+  }
+
+  function renderBoard() {
+    const boardEl = document.getElementById('board');
+    boardEl.style.gridTemplateColumns = `repeat(${cols}, 30px)`;
+    boardEl.innerHTML = '';
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+        cell.addEventListener('click', onLeftClick);
+        cell.addEventListener('contextmenu', onRightClick);
+        cell.addEventListener('mousedown', onMouseDown);
+        cell.addEventListener('mouseup', onMouseUp);
+        boardEl.appendChild(cell);
+      }
+    }
+  }
+
+  function getCellEl(r, c) {
+    return document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+  }
+
+  function onMouseDown(e) {
+    if (e.button === 0 && !gameOver) {
+      document.getElementById('reset-btn').textContent = '😮';
+    }
+  }
+
+  function onMouseUp(e) {
+    if (e.button === 0 && !gameOver) {
+      document.getElementById('reset-btn').textContent = '🙂';
+    }
+  }
+
+  function onLeftClick(e) {
+    if (gameOver) return;
+    const r = parseInt(this.dataset.r);
+    const c = parseInt(this.dataset.c);
+    const cell = board[r][c];
+
+    if (cell.revealed || cell.flagged) return;
+
+    if (firstClick) {
+      firstClick = false;
+      placeMines(r, c);
+      startTimer();
+    }
+
+    if (cell.mine) {
+      cell.revealed = true;
+      updateCellEl(r, c, true);
+      endGame(false);
+      return;
+    }
+
+    revealFlood(r, c);
+    checkWin();
+  }
+
+  function onRightClick(e) {
+    e.preventDefault();
+    if (gameOver) return;
+    const r = parseInt(this.dataset.r);
+    const c = parseInt(this.dataset.c);
+    const cell = board[r][c];
+    if (cell.revealed) return;
+
+    if (!cell.flagged && !cell.question) {
+      cell.flagged = true;
+      flagCount++;
+    } else if (cell.flagged) {
+      cell.flagged = false;
+      cell.question = true;
+      flagCount--;
+    } else {
+      cell.question = false;
+    }
+
+    updateLCD('mine-count', totalMines - flagCount);
+    updateCellEl(r, c);
+  }
+
+  function revealFlood(r, c) {
+    const cell = board[r][c];
+    if (cell.revealed || cell.flagged || cell.mine) return;
+
+    cell.revealed = true;
+    revealed++;
+    updateCellEl(r, c);
+
+    if (cell.adj === 0) {
+      forEachNeighbor(r, c, (nr, nc) => revealFlood(nr, nc));
+    }
+  }
+
+  function updateCellEl(r, c, exploded = false) {
+    const el = getCellEl(r, c);
+    const cell = board[r][c];
+
+    el.className = 'cell';
+    el.textContent = '';
+
+    if (cell.revealed) {
+      el.classList.add('revealed');
+      if (cell.mine) {
+        el.textContent = '💣';
+        if (exploded) el.classList.add('mine-exploded');
+      } else if (cell.adj > 0) {
+        el.textContent = cell.adj;
+        el.classList.add('n' + cell.adj);
+      }
+    } else if (cell.flagged) {
+      el.classList.add('flagged');
+    } else if (cell.question) {
+      el.classList.add('question');
+    }
+  }
+
+  function checkWin() {
+    const totalSafe = rows * cols - totalMines;
+    if (revealed === totalSafe) {
+      endGame(true);
+    }
+  }
+
+  function endGame(win) {
+    gameOver = true;
+    clearInterval(timerInterval);
+
+    if (win) {
+      document.getElementById('reset-btn').textContent = '😎';
+      // flag all remaining mines
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (board[r][c].mine && !board[r][c].flagged) {
+            board[r][c].flagged = true;
+            updateCellEl(r, c);
+          }
+        }
+      }
+      updateLCD('mine-count', 0);
+      showOverlay('🎉 승리!', `${seconds}초 만에 클리어했습니다!`);
+    } else {
+      document.getElementById('reset-btn').textContent = '😵';
+      // reveal all mines
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = board[r][c];
+          if (cell.mine && !cell.revealed) {
+            cell.revealed = true;
+            updateCellEl(r, c);
+          } else if (!cell.mine && cell.flagged) {
+            // wrong flag
+            const el = getCellEl(r, c);
+            el.classList.add('mine-wrong');
+            el.textContent = '❌';
+          }
+        }
+      }
+      showOverlay('💥 게임 오버', '지뢰를 밟았습니다!');
+    }
+  }
+
+  function startTimer() {
+    timerInterval = setInterval(() => {
+      seconds = Math.min(seconds + 1, 999);
+      updateLCD('timer', seconds);
+    }, 1000);
+  }
+
+  function updateLCD(id, value) {
+    const n = Math.max(0, Math.min(999, value));
+    document.getElementById(id).textContent = String(n).padStart(3, '0');
+  }
+
+  function showOverlay(title, body) {
+    document.getElementById('msg-title').textContent = title;
+    document.getElementById('msg-body').textContent = body;
+    setTimeout(() => document.getElementById('overlay').classList.add('show'), 400);
+  }
+
+  function closeOverlay() {
+    document.getElementById('overlay').classList.remove('show');
+  }
+
+  // prevent context menu on board
+  document.getElementById('board') && document.getElementById('board').addEventListener('contextmenu', e => e.preventDefault());
+
+  newGame();
+</script>
+</body>
+</html>

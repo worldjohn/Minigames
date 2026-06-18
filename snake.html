@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🐍 뱀 게임</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0a1a0d;
+      color: #eaeaea;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh; padding: 20px;
+      user-select: none;
+    }
+    .top-bar {
+      display: flex; align-items: center; justify-content: center;
+      gap: 16px; margin-bottom: 16px; position: relative;
+      width: 100%; max-width: 420px;
+    }
+    .home-btn {
+      position: absolute; left: 0;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 7px 14px; font-size: 0.82rem; font-weight: 600;
+      text-decoration: none; color: #eaeaea;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 6px; white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .home-btn:hover { background: rgba(255,255,255,0.15); }
+    h1 { font-size: 1.4rem; font-weight: 800; color: #2ecc71; }
+    .score-bar {
+      display: flex; gap: 32px; margin-bottom: 12px;
+      font-size: 0.9rem; color: #8892a4;
+    }
+    .score-bar b { color: #2ecc71; font-size: 1.1rem; }
+    .canvas-wrap {
+      border: 2px solid rgba(46,204,113,0.5);
+      border-radius: 4px;
+      box-shadow: 0 0 32px rgba(46,204,113,0.15);
+      position: relative;
+    }
+    canvas { display: block; }
+    .overlay {
+      display: none; position: absolute; inset: 0;
+      background: rgba(0,0,0,0.78);
+      align-items: center; justify-content: center; flex-direction: column;
+    }
+    .overlay.show { display: flex; }
+    .overlay h2 { font-size: 2rem; margin-bottom: 8px; color: #2ecc71; }
+    .overlay p { color: #8892a4; margin-bottom: 22px; font-size: 0.95rem; }
+    .btn-start {
+      padding: 11px 30px;
+      background: #27ae60; color: #fff;
+      border: none; border-radius: 7px;
+      font-size: 1rem; font-weight: 700;
+      cursor: pointer; transition: opacity 0.15s;
+    }
+    .btn-start:hover { opacity: 0.85; }
+    .hint { margin-top: 14px; color: #8892a4; font-size: 0.82rem; text-align: center; }
+    /* touch controls */
+    .touch-btns {
+      display: none;
+      margin-top: 16px;
+      flex-direction: column; align-items: center; gap: 6px;
+    }
+    .touch-row { display: flex; gap: 6px; }
+    .touch-btn {
+      width: 52px; height: 52px;
+      background: rgba(46,204,113,0.15);
+      border: 1px solid rgba(46,204,113,0.3);
+      border-radius: 8px; font-size: 1.3rem;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: #2ecc71;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.1s;
+    }
+    .touch-btn:active { background: rgba(46,204,113,0.3); }
+    @media (pointer: coarse) { .touch-btns { display: flex; } }
+  </style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="index.html" class="home-btn">← 홈</a>
+  <h1>🐍 뱀 게임</h1>
+</div>
+
+<div class="score-bar">
+  <div>점수: <b id="score">0</b></div>
+  <div>최고: <b id="best">0</b></div>
+</div>
+
+<div class="canvas-wrap">
+  <canvas id="canvas" width="400" height="400"></canvas>
+  <div class="overlay show" id="overlay">
+    <h2 id="ov-title">🐍 뱀 게임</h2>
+    <p id="ov-msg">방향키 또는 WASD로 조종</p>
+    <button class="btn-start" onclick="startGame()">시작하기</button>
+  </div>
+</div>
+
+<div class="hint">↑ ↓ ← → 방향키 또는 W A S D</div>
+
+<div class="touch-btns">
+  <div class="touch-row"><div class="touch-btn" id="t-up">▲</div></div>
+  <div class="touch-row">
+    <div class="touch-btn" id="t-left">◀</div>
+    <div class="touch-btn" id="t-down">▼</div>
+    <div class="touch-btn" id="t-right">▶</div>
+  </div>
+</div>
+
+<script>
+  const COLS = 20, ROWS = 20, CELL = 20;
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  let snake, dir, nextDir, food, score, best = 0, running = false, loopId;
+
+  function startGame() {
+    document.getElementById('overlay').classList.remove('show');
+    snake = [{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+    dir = {x:1,y:0}; nextDir = {x:1,y:0};
+    score = 0; running = true;
+    document.getElementById('score').textContent = 0;
+    placeFood();
+    clearInterval(loopId);
+    loopId = setInterval(tick, 130);
+  }
+
+  function placeFood() {
+    let fx, fy;
+    do {
+      fx = Math.floor(Math.random() * COLS);
+      fy = Math.floor(Math.random() * ROWS);
+    } while (snake.some(s => s.x === fx && s.y === fy));
+    food = {x:fx, y:fy};
+  }
+
+  function tick() {
+    dir = nextDir;
+    const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+    if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) return die();
+    if (snake.some(s => s.x === head.x && s.y === head.y)) return die();
+
+    snake.unshift(head);
+    if (head.x === food.x && head.y === food.y) {
+      score++;
+      if (score > best) best = score;
+      document.getElementById('score').textContent = score;
+      document.getElementById('best').textContent = best;
+      placeFood();
+      if (score % 5 === 0) {
+        clearInterval(loopId);
+        loopId = setInterval(tick, Math.max(55, 130 - score * 4));
+      }
+    } else {
+      snake.pop();
+    }
+    draw();
+  }
+
+  function die() {
+    running = false;
+    clearInterval(loopId);
+    document.getElementById('ov-title').textContent = '💀 게임 오버';
+    document.getElementById('ov-msg').textContent = `점수: ${score}점`;
+    document.getElementById('overlay').classList.add('show');
+  }
+
+  function draw() {
+    ctx.fillStyle = '#0a1a0d';
+    ctx.fillRect(0, 0, 400, 400);
+
+    // subtle grid
+    ctx.strokeStyle = 'rgba(46,204,113,0.04)';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i <= COLS; i++) {
+      ctx.beginPath(); ctx.moveTo(i*CELL,0); ctx.lineTo(i*CELL,400); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,i*CELL); ctx.lineTo(400,i*CELL); ctx.stroke();
+    }
+
+    // food
+    ctx.fillStyle = '#e94560';
+    ctx.shadowColor = '#e94560'; ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(food.x*CELL+CELL/2, food.y*CELL+CELL/2, CELL/2-2, 0, Math.PI*2);
+    ctx.fill(); ctx.shadowBlur = 0;
+
+    // snake body
+    snake.forEach((seg, i) => {
+      const alpha = 1 - (i / snake.length) * 0.45;
+      ctx.fillStyle = i === 0 ? '#2ecc71' : `rgba(39,174,96,${alpha})`;
+      ctx.shadowColor = i === 0 ? '#2ecc71' : 'transparent';
+      ctx.shadowBlur = i === 0 ? 10 : 0;
+      ctx.fillRect(seg.x*CELL+1, seg.y*CELL+1, CELL-2, CELL-2);
+    });
+    ctx.shadowBlur = 0;
+
+    // head eyes
+    const hx = snake[0].x*CELL, hy = snake[0].y*CELL;
+    ctx.fillStyle = '#0a1a0d';
+    if      (dir.x === 1)  { ctx.fillRect(hx+13,hy+4,3,3); ctx.fillRect(hx+13,hy+13,3,3); }
+    else if (dir.x === -1) { ctx.fillRect(hx+4, hy+4,3,3); ctx.fillRect(hx+4, hy+13,3,3); }
+    else if (dir.y === -1) { ctx.fillRect(hx+4, hy+4,3,3); ctx.fillRect(hx+13,hy+4, 3,3); }
+    else                   { ctx.fillRect(hx+4, hy+13,3,3); ctx.fillRect(hx+13,hy+13,3,3); }
+  }
+
+  // keyboard
+  document.addEventListener('keydown', e => {
+    const map = {
+      ArrowUp:{x:0,y:-1}, ArrowDown:{x:0,y:1},
+      ArrowLeft:{x:-1,y:0}, ArrowRight:{x:1,y:0},
+      w:{x:0,y:-1}, s:{x:0,y:1}, a:{x:-1,y:0}, d:{x:1,y:0},
+      W:{x:0,y:-1}, S:{x:0,y:1}, A:{x:-1,y:0}, D:{x:1,y:0},
+    };
+    const nd = map[e.key];
+    if (!nd) return;
+    if (nd.x !== -dir.x || nd.y !== -dir.y) nextDir = nd;
+    if (e.key.startsWith('Arrow')) e.preventDefault();
+  });
+
+  // touch buttons
+  document.getElementById('t-up').addEventListener('click',    () => { if(dir.y!==1)  nextDir={x:0,y:-1}; });
+  document.getElementById('t-down').addEventListener('click',  () => { if(dir.y!==-1) nextDir={x:0,y:1}; });
+  document.getElementById('t-left').addEventListener('click',  () => { if(dir.x!==1)  nextDir={x:-1,y:0}; });
+  document.getElementById('t-right').addEventListener('click', () => { if(dir.x!==-1) nextDir={x:1,y:0}; });
+
+  // initial blank draw
+  ctx.fillStyle = '#0a1a0d';
+  ctx.fillRect(0, 0, 400, 400);
+</script>
+</body>
+</html>

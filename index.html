@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎮 미니 게임 모음</title>
+  <style>
+    :root {
+      --primary: #1a1a2e;
+      --accent: #e94560;
+      --gold: #f5a623;
+      --surface: #16213e;
+      --text: #eaeaea;
+      --muted: #8892a4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--primary);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      padding: 16px 48px;
+      background: rgba(26,26,46,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo { font-size: 1.25rem; font-weight: 800; }
+    .logo span { color: var(--accent); }
+    .nav-sub { font-size: 0.85rem; color: var(--muted); }
+    .hero {
+      padding: 140px 24px 72px;
+      text-align: center;
+      background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(233,69,96,0.1) 0%, transparent 70%);
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(233,69,96,0.15);
+      border: 1px solid rgba(233,69,96,0.4);
+      color: var(--accent);
+      font-size: 0.78rem; font-weight: 700;
+      letter-spacing: 2px; text-transform: uppercase;
+      padding: 6px 18px; border-radius: 20px; margin-bottom: 24px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 6vw, 3.6rem);
+      font-weight: 800; line-height: 1.15; margin-bottom: 16px;
+    }
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--accent), var(--gold));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p { color: var(--muted); font-size: 1.05rem; margin-bottom: 6px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 8px 20px; border-radius: 24px;
+      font-size: 0.88rem; color: var(--muted); margin-top: 18px;
+    }
+    .games-section {
+      max-width: 1080px; margin: 0 auto; padding: 32px 24px 100px;
+    }
+    .section-hd {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 28px;
+    }
+    .section-hd h2 { font-size: 1.2rem; font-weight: 700; }
+    .count-badge {
+      font-size: 0.82rem; color: var(--muted);
+      background: rgba(255,255,255,0.05);
+      padding: 4px 12px; border-radius: 12px;
+    }
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 22px;
+    }
+    .game-card {
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 16px; overflow: hidden;
+      text-decoration: none; display: block; color: inherit;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .game-card:hover { transform: translateY(-6px); box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+    .card-thumb {
+      height: 150px;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden;
+    }
+    .card-thumb .icon {
+      font-size: 5rem; position: relative; z-index: 1;
+      filter: drop-shadow(0 4px 20px rgba(0,0,0,0.4));
+      transition: transform 0.3s;
+    }
+    .game-card:hover .icon { transform: scale(1.18) rotate(-4deg); }
+    .card-thumb::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% 60%, var(--glow) 0%, transparent 70%);
+    }
+    .c-mine  { background: linear-gradient(135deg,#1a0a10,#3d1020); --glow: rgba(233,69,96,0.35); }
+    .c-snake { background: linear-gradient(135deg,#071a0a,#0d3318); --glow: rgba(39,174,96,0.35); }
+    .c-2048  { background: linear-gradient(135deg,#1a1000,#3d2800); --glow: rgba(245,166,35,0.35); }
+    .c-mem   { background: linear-gradient(135deg,#0a0a1a,#1a1040); --glow: rgba(139,92,246,0.35); }
+    .c-break { background: linear-gradient(135deg,#001a1a,#003340); --glow: rgba(6,182,212,0.35); }
+    .c-mine:hover  { border-color: #e94560 !important; }
+    .c-snake:hover { border-color: #27ae60 !important; }
+    .c-2048:hover  { border-color: #f5a623 !important; }
+    .c-mem:hover   { border-color: #8b5cf6 !important; }
+    .c-break:hover { border-color: #06b6d4 !important; }
+    .card-body { padding: 22px; }
+    .card-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; }
+    .tags { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tag {
+      font-size: 0.72rem; font-weight: 600;
+      padding: 3px 10px; border-radius: 12px;
+    }
+    .tag-g  { background: rgba(255,255,255,0.08); color: var(--muted); }
+    .tag-e  { background: rgba(39,174,96,0.15);   color: #27ae60; }
+    .tag-m  { background: rgba(245,166,35,0.15);  color: #f5a623; }
+    .tag-h  { background: rgba(233,69,96,0.15);   color: #e94560; }
+    .card-desc { font-size: 0.87rem; color: var(--muted); line-height: 1.65; margin-bottom: 18px; }
+    .btn-play {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 11px;
+      border-radius: 8px; border: none;
+      font-size: 0.93rem; font-weight: 700;
+      cursor: pointer; text-decoration: none;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-play:hover { opacity: 0.88; transform: scale(1.02); }
+    .bp-mine  { background: #e94560; color: #fff; }
+    .bp-snake { background: #27ae60; color: #fff; }
+    .bp-2048  { background: #f5a623; color: #fff; }
+    .bp-mem   { background: #8b5cf6; color: #fff; }
+    .bp-break { background: #06b6d4; color: #fff; }
+    .stats-bar {
+      background: var(--surface);
+      border-top: 1px solid rgba(255,255,255,0.05);
+      padding: 48px 24px;
+      display: flex; justify-content: center; gap: 64px; flex-wrap: wrap;
+    }
+    .stat { text-align: center; }
+    .stat-n {
+      font-size: 2.4rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--gold));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; line-height: 1; margin-bottom: 6px;
+    }
+    .stat-l { font-size: 0.82rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    footer {
+      background: var(--surface);
+      border-top: 1px solid rgba(255,255,255,0.05);
+      text-align: center; padding: 28px 24px;
+      color: var(--muted); font-size: 0.85rem;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .game-card { opacity: 0; animation: fadeUp 0.5s ease forwards; }
+    .game-card:nth-child(1) { animation-delay: 0.05s; }
+    .game-card:nth-child(2) { animation-delay: 0.12s; }
+    .game-card:nth-child(3) { animation-delay: 0.19s; }
+    .game-card:nth-child(4) { animation-delay: 0.26s; }
+    .game-card:nth-child(5) { animation-delay: 0.33s; }
+    @media (max-width: 600px) {
+      nav { padding: 14px 20px; }
+      .nav-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🎮 <span>Mini</span>Games</div>
+  <div class="nav-sub">5가지 클래식 게임</div>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge">🕹️ Browser Games Collection</div>
+  <h1>설치 없이 즐기는<br><em>클래식 미니 게임</em></h1>
+  <p>순수 HTML · CSS · JavaScript로 구현된 5가지 게임 모음.</p>
+  <div class="pill">🎮 5 Games &nbsp;·&nbsp; 무료 &nbsp;·&nbsp; 설치 불필요</div>
+</div>
+
+<div class="games-section">
+  <div class="section-hd">
+    <h2>게임 목록</h2>
+    <span class="count-badge">5 Games</span>
+  </div>
+
+  <div class="games-grid">
+
+    <a href="minesweeper.html" class="game-card">
+      <div class="card-thumb c-mine">
+        <span class="icon">💣</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">지뢰 찾기</div>
+        <div class="tags">
+          <span class="tag tag-g">퍼즐</span>
+          <span class="tag tag-m">중급</span>
+        </div>
+        <p class="card-desc">숫자 단서로 지뢰 위치를 추론하는 클래식 퍼즐. 초·중·고급 3가지 난이도 제공.</p>
+        <div class="btn-play bp-mine">💣 플레이하기</div>
+      </div>
+    </a>
+
+    <a href="snake.html" class="game-card">
+      <div class="card-thumb c-snake">
+        <span class="icon">🐍</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">뱀 게임</div>
+        <div class="tags">
+          <span class="tag tag-g">아케이드</span>
+          <span class="tag tag-e">쉬움</span>
+        </div>
+        <p class="card-desc">방향키로 뱀을 조종해 먹이를 먹고 몸을 키우세요. 벽이나 자신에 닿으면 종료!</p>
+        <div class="btn-play bp-snake">🐍 플레이하기</div>
+      </div>
+    </a>
+
+    <a href="2048.html" class="game-card">
+      <div class="card-thumb c-2048">
+        <span class="icon">🔢</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">2048</div>
+        <div class="tags">
+          <span class="tag tag-g">퍼즐</span>
+          <span class="tag tag-m">중급</span>
+        </div>
+        <p class="card-desc">화살표로 타일을 밀어 같은 숫자끼리 합쳐 2048을 만드세요. 끝없는 전략의 묘미.</p>
+        <div class="btn-play bp-2048">🔢 플레이하기</div>
+      </div>
+    </a>
+
+    <a href="memory.html" class="game-card">
+      <div class="card-thumb c-mem">
+        <span class="icon">🎴</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">짝 맞추기</div>
+        <div class="tags">
+          <span class="tag tag-g">기억력</span>
+          <span class="tag tag-e">쉬움</span>
+        </div>
+        <p class="card-desc">뒤집힌 카드를 클릭해 같은 그림 두 장을 찾으세요. 최소 횟수 기록 도전!</p>
+        <div class="btn-play bp-mem">🎴 플레이하기</div>
+      </div>
+    </a>
+
+    <a href="breakout.html" class="game-card">
+      <div class="card-thumb c-break">
+        <span class="icon">🧱</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">벽돌 깨기</div>
+        <div class="tags">
+          <span class="tag tag-g">아케이드</span>
+          <span class="tag tag-h">어려움</span>
+        </div>
+        <p class="card-desc">패들로 공을 튕겨 모든 벽돌을 부수세요. 마우스 또는 방향키로 조종 가능.</p>
+        <div class="btn-play bp-break">🧱 플레이하기</div>
+      </div>
+    </a>
+
+  </div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-n">5</div><div class="stat-l">게임</div></div>
+  <div class="stat"><div class="stat-n">0kb</div><div class="stat-l">설치 용량</div></div>
+  <div class="stat"><div class="stat-n">100%</div><div class="stat-l">바닐라 JS</div></div>
+  <div class="stat"><div class="stat-n">∞</div><div class="stat-l">무한 플레이</div></div>
+</div>
+
+<footer>Built with ❤️ using pure HTML · CSS · JavaScript</footer>
+
+</body>
+</html>
