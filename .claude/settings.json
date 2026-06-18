@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "$j = [Console]::In.ReadToEnd() | ConvertFrom-Json; $f = if ($j.tool_input.file_path) { Split-Path $j.tool_input.file_path -Leaf } else { 'files' }; $repo = 'D:\\Study\\AI\\Claude\\Claude_Code\\Minigames'; git -C $repo add -A; if (git -C $repo status --porcelain) { git -C $repo commit -m \"auto: update $f\"; git -C $repo push }",
+            "statusMessage": "자동 커밋 & 푸시 중...",
+            "timeout": 60,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}
